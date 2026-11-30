@@ -57,6 +57,19 @@ async function startServer() {
       exposedHeaders: ['Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials']
     }));
 
+    // Per-database health, for monitoring: the server itself stays up when
+    // either database is down, so this is where an outage shows up.
+    app.get('/health', async (_req, res) => {
+      const check = (pool) =>
+        Promise.race([
+          pool.query('SELECT 1').then(() => 'ok'),
+          new Promise((resolve) => setTimeout(() => resolve('timeout'), 3000)),
+        ]).catch((err) => `error: ${err.message}`);
+      const [marketData, supabase] = await Promise.all([check(db), check(supabaseDb)]);
+      const ok = marketData === 'ok' && supabase === 'ok';
+      res.status(ok ? 200 : 503).json({ server: 'ok', marketData, supabase });
+    });
+
     // Stripe webhook -- needs the raw request body for signature verification,
     // so it's registered with its own express.raw() parser scoped to this path
     // only, ahead of Apollo's own body handling on /graphql. The redirect back
