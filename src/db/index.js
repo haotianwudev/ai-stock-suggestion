@@ -9,7 +9,10 @@ const pool = new Pool({
   connectionString,
   ssl: {
     rejectUnauthorized: false
-  }
+  },
+  // Fail fast instead of hanging when Neon is unreachable or over quota, so
+  // market-data resolvers error out quickly rather than piling up requests.
+  connectionTimeoutMillis: 5000,
 });
 
 // Test the connection
@@ -17,9 +20,11 @@ pool.on('connect', () => {
   console.log('Connected to the PostgreSQL database');
 });
 
+// Log only: pg drops the broken client from the pool by itself. Exiting here
+// used to take the whole server down (auth, profiles, forum -- all on Supabase)
+// whenever Neon dropped an idle connection or ran out of quota.
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  process.exit(-1);
+  console.error('Unexpected error on idle market-data client', err);
 });
 
 /**

@@ -15,9 +15,18 @@ dotenv.config();
 
 async function startServer() {
   try {
-    // Test database connection
-    await db.query('SELECT NOW()');
-    console.log('✅ Database connection successful');
+    // Check both databases, but never refuse to start over either one: the two
+    // are independent on purpose. If Neon (market data) is down or over quota,
+    // login/profile/forum (Supabase) must keep working, and vice versa; the
+    // affected resolvers fail on their own until the database comes back.
+    await Promise.all([
+      db.query('SELECT NOW()')
+        .then(() => console.log('✅ Market-data DB (Neon) connection successful'))
+        .catch((err) => console.error('⚠️ Market-data DB (Neon) unavailable at startup; starting anyway:', err.message)),
+      supabaseDb.query('SELECT NOW()')
+        .then(() => console.log('✅ Supabase DB connection successful'))
+        .catch((err) => console.error('⚠️ Supabase DB unavailable at startup; starting anyway:', err.message)),
+    ]);
 
     // Create Express app
     const app = express();

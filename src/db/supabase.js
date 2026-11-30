@@ -11,12 +11,14 @@ const pool = new Pool({
   connectionString,
   // Disable for local Postgres (e.g. Supabase CLI's local dev stack) via
   // SUPABASE_DB_SSL=false; real Supabase projects require SSL.
-  ssl: process.env.SUPABASE_DB_SSL === 'false' ? false : { rejectUnauthorized: false }
+  ssl: process.env.SUPABASE_DB_SSL === 'false' ? false : { rejectUnauthorized: false },
+  connectionTimeoutMillis: 5000,
 });
 
+// Log only: pg drops the broken client from the pool by itself; a transient
+// dropped connection must not kill the process.
 pool.on('error', (err) => {
   console.error('Unexpected error on idle Supabase client', err);
-  process.exit(-1);
 });
 
 /**
