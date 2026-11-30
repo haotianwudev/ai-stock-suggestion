@@ -65,7 +65,7 @@ async function startServer() {
           pool.query('SELECT 1').then(() => 'ok'),
           new Promise((resolve) => setTimeout(() => resolve('timeout'), 3000)),
         ]).catch((err) => `error: ${err.message}`);
-      const [marketData, supabase] = await Promise.all([check(db), check(supabaseDb)]);
+      const [marketData, supabase] = await Promise.all([check(db.pool), check(supabaseDb)]);
       const ok = marketData === 'ok' && supabase === 'ok';
       res.status(ok ? 200 : 503).json({ server: 'ok', marketData, supabase });
     });

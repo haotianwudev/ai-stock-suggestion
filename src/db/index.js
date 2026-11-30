@@ -39,7 +39,7 @@ pool.on('error', (err) => {
 // actually matter for debugging.
 const SLOW_QUERY_MS = 200;
 
-const query = async (text, params) => {
+const runQuery = async (text, params) => {
   const client = await pool.connect();
   try {
     const start = Date.now();
@@ -55,6 +55,30 @@ const query = async (text, params) => {
   } finally {
     client.release();
   }
+};
+
+// Result cache. This pool is read-only (the ETLs write market data once a
+// day), so a short cache is invisible to readers but keeps Neon asleep: every
+// query wakes the compute for at least 5 minutes, and Neon's free plan bills
+// that awake time (100 CU-hours a month). Identical queries arriving at the same
+// time share one round trip. Failed queries are not cached.
+const CACHE_TTL_MS = 15 * 60 * 1000;
+const CACHE_MAX_ENTRIES = 500;
+const cache = new Map(); // key -> { at, promise }; Map keeps insertion order
+
+const query = (text, params) => {
+  const key = `${text}\u0000${JSON.stringify(params ?? [])}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.promise;
+
+  const promise = runQuery(text, params);
+  cache.delete(key);
+  cache.set(key, { at: Date.now(), promise });
+  promise.catch(() => {
+    if (cache.get(key)?.promise === promise) cache.delete(key);
+  });
+  if (cache.size > CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value);
+  return promise;
 };
 
 module.exports = {
