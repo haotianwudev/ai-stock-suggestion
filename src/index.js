@@ -9,6 +9,8 @@ const supabaseDb = require('./db/supabase');
 const { getUserFromToken } = require('./auth/verify');
 const { getStripe } = require('./lib/stripe');
 const { recordDonation } = require('./db/donations');
+const { verifyUnsubscribeToken } = require('./notifications');
+const { setEmailReplyNotifications } = require('./db/notifications');
 
 // Load environment variables
 dotenv.config();
@@ -108,6 +110,31 @@ async function startServer() {
 
       res.json({ received: true });
     });
+
+    // One-click unsubscribe from reply emails (link in every reply email;
+    // POST is what mail clients send for List-Unsubscribe-Post).
+    const handleUnsubscribe = async (req, res) => {
+      const userId = req.query.u;
+      if (!verifyUnsubscribeToken(userId, req.query.t)) {
+        res.status(400).type('html').send('<p>This unsubscribe link is not valid.</p>');
+        return;
+      }
+      try {
+        await setEmailReplyNotifications(userId, false);
+        const site = process.env.SITE_URL || 'https://www.sophie-ai-finance.com';
+        res.type('html').send(
+          `<div style="font-family:Arial,sans-serif;max-width:480px;margin:80px auto;text-align:center;color:#1f2937">` +
+          `<h2>You won't get reply emails any more.</h2>` +
+          `<p>You'll still see replies under the bell on the site. You can turn emails back on from your profile.</p>` +
+          `<p><a href="${site}" style="color:#A8672E">Back to Sophie AI Finance</a></p></div>`
+        );
+      } catch (err) {
+        console.error('Unsubscribe failed:', err.message);
+        res.status(500).type('html').send('<p>Something went wrong. Please try again later.</p>');
+      }
+    };
+    app.get('/notifications/unsubscribe', handleUnsubscribe);
+    app.post('/notifications/unsubscribe', handleUnsubscribe);
 
     // Initialize Apollo Server
     const server = new ApolloServer({

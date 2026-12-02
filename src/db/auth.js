@@ -14,7 +14,8 @@ async function getProfile(userId) {
     `SELECT display_name AS "displayName", avatar_url AS "avatarUrl",
             youtube_subscribed AS "youtubeSubscribed", liked_count AS "likedCount",
             donated_cents AS "donatedCents", tier,
-            preferred_video_source AS "preferredVideoSource"
+            preferred_video_source AS "preferredVideoSource",
+            email_reply_notifications AS "emailReplyNotifications"
      FROM profiles WHERE id = $1`,
     [userId]
   );

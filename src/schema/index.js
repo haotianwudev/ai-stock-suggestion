@@ -8,6 +8,7 @@ const authSchema = require('./auth');
 const forumSchema = require('./forum');
 const engagementSchema = require('./engagement');
 const donationsSchema = require('./donations');
+const notificationsSchema = require('./notifications');
 
 // Define base GraphQL schema
 const baseTypeDefs = gql`
@@ -21,4 +22,4 @@ const baseTypeDefs = gql`
 `;
 
 // Merge schemas
-module.exports = [baseTypeDefs, stockSchema, investmentClockSchema, volRegimeSchema, quantTrendingSchema, optionSnapshotSchema, authSchema, forumSchema, engagementSchema, donationsSchema];
+module.exports = [baseTypeDefs, stockSchema, investmentClockSchema, volRegimeSchema, quantTrendingSchema, optionSnapshotSchema, authSchema, forumSchema, engagementSchema, donationsSchema, notificationsSchema];

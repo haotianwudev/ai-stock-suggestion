@@ -34,6 +34,7 @@ const authResolvers = {
         donatedCents: profile?.donatedCents ?? 0,
         tier: profile?.tier ?? 1,
         preferredVideoSource: profile?.preferredVideoSource ?? 'youtube',
+        emailReplyNotifications: profile?.emailReplyNotifications ?? true,
       };
     },
   },

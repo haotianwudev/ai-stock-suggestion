@@ -16,6 +16,7 @@ const {
   deletePostById,
 } = require('../db/forum');
 const { getProfile } = require('../db/auth');
+const { notifyOnReply } = require('../notifications');
 
 // Tier 3+ isn't reachable through any self-service flow yet (subscribing only
 // gets you to tier 2) -- commenting is intentionally locked to everyone
@@ -91,8 +92,28 @@ const forumResolvers = {
       if (thread.locked) {
         throw new ForbiddenError('This discussion is locked.');
       }
-      const postId = await createPost({ threadId, parentPostId, authorId: user.id, body });
-      return getPostById(postId);
+      // parentPostId is the post being answered. Replies are one level deep,
+      // so a reply to a reply is filed under that reply's top-level post --
+      // but its author is still the one notified.
+      let targetPost = null;
+      let rootId = null;
+      if (parentPostId) {
+        targetPost = await getPostById(parentPostId);
+        if (!targetPost || String(targetPost.threadId) !== String(thread.id)) {
+          throw new UserInputError('The post you are replying to was not found.');
+        }
+        rootId = targetPost.parentPostId ?? targetPost.id;
+      }
+      const postId = await createPost({ threadId, parentPostId: rootId, authorId: user.id, body });
+      const post = await getPostById(postId);
+      const profile = await getProfile(user.id);
+      await notifyOnReply({
+        thread,
+        post,
+        targetPost,
+        actor: { id: user.id, displayName: profile?.displayName },
+      });
+      return post;
     },
 
     editPost: async (parent, { id, body }, context) => {

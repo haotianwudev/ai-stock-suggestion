@@ -7,6 +7,7 @@ const authResolvers = require('./auth');
 const forumResolvers = require('./forum');
 const engagementResolvers = require('./engagement');
 const donationsResolvers = require('./donations');
+const notificationsResolvers = require('./notifications');
 
 // Base resolvers
 const baseResolvers = {
@@ -16,4 +17,4 @@ const baseResolvers = {
 };
 
 // Merge resolvers
-module.exports = [baseResolvers, stockResolvers, investmentClockResolvers, volRegimeResolvers, quantTrendingResolvers, optionSnapshotResolvers, authResolvers, forumResolvers, engagementResolvers, donationsResolvers];
+module.exports = [baseResolvers, stockResolvers, investmentClockResolvers, volRegimeResolvers, quantTrendingResolvers, optionSnapshotResolvers, authResolvers, forumResolvers, engagementResolvers, donationsResolvers, notificationsResolvers];
